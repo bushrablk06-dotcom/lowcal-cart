@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LowCal - المنيو التفاعلي</title>
+<title>LowCal - Menu</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -11,22 +11,44 @@
     background: #FAF6EE;
     color: #1a1a1a;
     padding: 20px 16px 120px;
+    transition: direction .2s;
   }
+  body.en { direction: ltr; }
   h1 { text-align: center; color: #0E6B33; font-size: 28px; margin-bottom: 6px; }
-  .sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; }
+  .sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+  .lang-switch {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;
+  }
+  .lang-btn {
+    background: #fff; color: #0E6B33; border: 2px solid #0E6B33;
+    padding: 6px 16px; border-radius: 10px; font-weight: bold;
+    cursor: pointer; font-family: inherit; font-size: 14px;
+  }
+  .lang-btn.active { background: #0E6B33; color: #fff; }
   .section-title {
     color: #0E6B33; font-size: 20px; font-weight: bold;
     margin: 28px 0 14px; padding-right: 10px;
     border-right: 4px solid #F2992E;
   }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  body.en .section-title { padding-right: 0; padding-left: 10px; border-right: none; border-left: 4px solid #F2992E; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
   .card {
-    background: #fff; border-radius: 16px; padding: 16px;
+    background: #fff; border-radius: 16px; padding: 14px;
     box-shadow: 0 4px 14px rgba(0,0,0,0.06);
     display: flex; flex-direction: column; justify-content: space-between;
   }
-  .card h3 { font-size: 16px; color: #0E6B33; margin-bottom: 6px; }
-  .card p { font-size: 12.5px; color: #777; margin-bottom: 12px; line-height: 1.5; }
+  .card img {
+    width: 100%; height: 140px; object-fit: cover;
+    border-radius: 12px; margin-bottom: 10px;
+  }
+  .card h3 { font-size: 16px; color: #0E6B33; margin-bottom: 4px; }
+  .card .desc { font-size: 12px; color: #777; margin-bottom: 10px; line-height: 1.5; }
+  .macros {
+    display: flex; justify-content: space-around;
+    background: #F5F7F5; border-radius: 10px; padding: 6px; margin-bottom: 10px;
+    font-size: 11px; text-align: center;
+  }
+  .macros div strong { display: block; font-size: 12px; color: #0E6B33; }
   .card-bottom { display: flex; justify-content: space-between; align-items: center; }
   .price { font-size: 17px; font-weight: bold; color: #0E6B33; }
   .add-btn {
@@ -47,6 +69,7 @@
     display: flex; align-items: center; gap: 8px;
     box-shadow: 0 4px 14px rgba(0,0,0,0.12);
   }
+  body.en .cart-fab { left: auto; right: 16px; }
   .cart-badge {
     position: absolute; top: -8px; right: -8px;
     background: #0E6B33; color: #fff;
@@ -72,6 +95,7 @@
     position: absolute; top: 12px; left: 14px;
     background: none; border: none; font-size: 24px; cursor: pointer; color: #999;
   }
+  body.en .close-btn { left: auto; right: 14px; }
   .cart-item {
     display: flex; justify-content: space-between; align-items: center;
     padding: 10px 0; border-bottom: 1px solid #eee;
@@ -106,83 +130,130 @@
 </head>
 <body>
 
-  <!-- زر السلة العائم -->
   <button class="cart-fab" onclick="openCart()">
-    <span>🛍️ السلة</span>
+    <span id="cartLabel">🛍️ السلة</span>
     <span class="cart-badge" id="cartBadge">0</span>
   </button>
 
-  <h1>منيو LowCal</h1>
-  <p class="sub">اختر وجبتك الصحية — السعرات محسوبة والسعر بيريح جيبك</p>
+  <h1 id="pageTitle">منيو LowCal</h1>
+  <p class="sub" id="pageSub">اختر وجبتك الصحية — السعرات محسوبة والسعر بيريح جيبك</p>
+
+  <div class="lang-switch">
+    <button class="lang-btn active" id="btnAr" onclick="setLang('ar')">العربية</button>
+    <button class="lang-btn" id="btnEn" onclick="setLang('en')">English</button>
+  </div>
 
   <div id="menuContainer"></div>
 
-  <!-- نافذة السلة -->
   <div class="cart-modal" id="cartModal">
     <div class="cart-box">
       <button class="close-btn" onclick="closeCart()">✕</button>
-      <h2>سلة التسوق</h2>
+      <h2 id="cartTitle">سلة التسوق</h2>
       <div id="cartItems"></div>
       <div class="cart-total">
-        <span>المجموع:</span>
+        <span id="totalLabel">المجموع:</span>
         <span id="cartTotal">0.00 JD</span>
       </div>
-      <button class="checkout-btn" onclick="checkout()">إتمام الطلب عبر واتساب</button>
+      <button class="checkout-btn" id="checkoutBtn" onclick="checkout()">إتمام الطلب عبر واتساب</button>
     </div>
   </div>
 
 <script>
   const WHATSAPP_NUMBER = "962777238216";
+  const BASE_URL = "https://bushrablk06-dotcom.github.io/lowcal-cart/";
 
   const menu = [
     {
-      category: "🍽️ وجبات الغذاء",
+      category: { ar: "🍽️ وجبات الغذاء", en: "🍽️ Main Meals" },
       items: [
-        { id: "m1", name: "دجاج ترياكي منخفض الكارب", desc: "دجاج مشوي بصوص الترياكي الخفيف على أرز القرنبيط مع سمسم.", price: 3.50 },
-        { id: "m2", name: "تشيكن ماسالا", desc: "دجاج بصوص ماسالا هندي خفيف مع أرز بسمتي وخضار.", price: 3.75 },
-        { id: "m3", name: "دجاج ألفريدو", desc: "صدر دجاج مشوي بصوص ألفريدو كريمي خفيف مع أرز.", price: 3.75 },
-        { id: "m4", name: "مندي دجاج", desc: "دجاج مندي تقليدي بالبهارات على أرز بسمتي.", price: 3.50 },
-        { id: "m5", name: "شاورما لحم", desc: "شاورما لحم مشوية بصوص الثوم مع خضار طازجة.", price: 4.00 },
-        { id: "m6", name: "سمك ليمون مع الأعشاب", desc: "فيليه سمك مشوي بليمون وأعشاب مع خضار.", price: 4.50 }
+        { id: "m1", img: "teriyaki.jpg.png", name: { ar: "دجاج ترياكي منخفض الكارب", en: "Low-Carb Teriyaki Chicken" }, desc: { ar: "دجاج مشوي بصوص الترياكي الخفيف على أرز القرنبيط مع سمسم.", en: "Grilled chicken with light teriyaki sauce on cauliflower rice with sesame." }, price: 3.50, prot: 32, carbs: 12, fat: 10 },
+        { id: "m2", img: "masala.jpg.jpeg", name: { ar: "تشيكن ماسالا", en: "Chicken Masala" }, desc: { ar: "دجاج بصوص ماسالا هندي خفيف مع أرز بسمتي وخضار.", en: "Chicken in light Indian masala sauce with basmati rice and veggies." }, price: 3.75, prot: 38, carbs: 48, fat: 18 },
+        { id: "m3", img: "alfredo.jpg.jpeg", name: { ar: "دجاج ألفريدو", en: "Chicken Alfredo" }, desc: { ar: "صدر دجاج مشوي بصوص ألفريدو كريمي خفيف مع أرز.", en: "Grilled chicken breast in light creamy Alfredo sauce with rice." }, price: 3.75, prot: 35, carbs: 35, fat: 16 },
+        { id: "m4", img: "mandi.jpg.jpeg", name: { ar: "مندي دجاج", en: "Chicken Mandi" }, desc: { ar: "دجاج مندي تقليدي بالبهارات على أرز بسمتي.", en: "Traditional spiced chicken mandi on basmati rice." }, price: 3.50, prot: 42, carbs: 48, fat: 18 },
+        { id: "m5", img: "shawarma.jpg.jpeg", name: { ar: "شاورما لحم", en: "Beef Shawarma" }, desc: { ar: "شاورما لحم مشوية بصوص الثوم مع خضار طازجة.", en: "Grilled beef shawarma with garlic sauce and fresh veggies." }, price: 4.00, prot: 34, carbs: 30, fat: 15 },
+        { id: "m6", img: "fish.jpg.jpeg", name: { ar: "سمك ليمون مع الأعشاب", en: "Lemon Herb Fish" }, desc: { ar: "فيليه سمك مشوي بليمون وأعشاب مع خضار.", en: "Grilled fish fillet with lemon and herbs with veggies." }, price: 4.50, prot: 46, carbs: 48, fat: 14 }
       ]
     },
     {
-      category: "⚡ وجبات خفيفة",
+      category: { ar: "⚡ وجبات خفيفة", en: "⚡ Light Snacks" },
       items: [
-        { id: "s1", name: "كرات الطاقة بالتمر والمكسرات", desc: "تمر طبيعي مع شوفان ومكسرات، بدون سكر مضاف.", price: 0.75 },
-        { id: "s2", name: "جرانولا بار بالشوفان والعسل", desc: "شوفان كامل مع عسل طبيعي ولوز.", price: 1.00 },
-        { id: "s3", name: "تشيز كيك صحي", desc: "تشيز كيك خفيف بمكونات طبيعية.", price: 1.25 },
-        { id: "s4", name: "فشار صحي", desc: "فشار محمص بالهواء، خفيف وسعرات قليلة.", price: 0.50 },
-        { id: "s5", name: "زبادي يوناني بالفواكه", desc: "زبادي يوناني مع فواكه طازجة.", price: 1.50 }
+        { id: "s1", img: "energy-balls.jpg.png", name: { ar: "كرات الطاقة بالتمر والمكسرات", en: "Date & Nut Energy Balls" }, desc: { ar: "تمر طبيعي مع شوفان ومكسرات، بدون سكر مضاف.", en: "Natural dates with oats and nuts, no added sugar." }, price: 0.75, prot: 4, carbs: 20, fat: 7 },
+        { id: "s2", img: "granola.jpg.jpeg", name: { ar: "جرانولا بار بالشوفان والعسل", en: "Oat & Honey Granola Bar" }, desc: { ar: "شوفان كامل مع عسل طبيعي ولوز.", en: "Whole oats with natural honey and almonds." }, price: 1.00, prot: 5, carbs: 24, fat: 8 },
+        { id: "s3", img: "cheesecake.jpg.jpeg", name: { ar: "تشيز كيك لايت", en: "Light Cheesecake" }, desc: { ar: "تشيز كيك خفيف بمكونات طبيعية.", en: "Light cheesecake with natural ingredients." }, price: 1.25, prot: 9, carbs: 12, fat: 6 },
+        { id: "s4", img: "", name: { ar: "فشار صحي", en: "Healthy Popcorn" }, desc: { ar: "فشار محمص بالهواء، خفيف وسعرات قليلة.", en: "Air-popped popcorn, light and low-calorie." }, price: 0.50, prot: 3, carbs: 20, fat: 1.5 },
+        { id: "s5", img: "yogurt.jpg.jpeg", name: { ar: "زبادي يوناني بالفواكه", en: "Greek Yogurt with Fruit" }, desc: { ar: "زبادي يوناني مع فواكه طازجة.", en: "Greek yogurt with fresh fruit." }, price: 1.50, prot: 12, carbs: 14, fat: 3 }
       ]
     },
     {
-      category: "🥤 العصائر",
+      category: { ar: "🥤 العصائر", en: "🥤 Drinks" },
       items: [
-        { id: "d1", name: "العصير الأخضر المنعش", desc: "سبانخ، تفاح، ليمون وزنجبيل.", price: 1.00 },
-        { id: "d2", name: "سموذي الحليب والفراولة", desc: "فراولة طازجة مع حليب خفيف بدون سكر مضاف.", price: 1.50 },
-        { id: "d3", name: "عصير البرتقال الطبيعي", desc: "برتقال طازج معصور 100%.", price: 1.00 }
+        { id: "d1", img: "green-juice.jpg.jpeg", name: { ar: "العصير الأخضر المنعش", en: "Refreshing Green Juice" }, desc: { ar: "سبانخ، تفاح، ليمون وزنجبيل.", en: "Spinach, apple, lemon and ginger." }, price: 1.00, prot: 2, carbs: 15, fat: 0 },
+        { id: "d2", img: "smoothie.jpg.jpeg", name: { ar: "سموذي الحليب والفراولة", en: "Strawberry Milk Smoothie" }, desc: { ar: "فراولة طازجة مع حليب خفيف بدون سكر مضاف.", en: "Fresh strawberries with light milk, no added sugar." }, price: 1.50, prot: 4, carbs: 26, fat: 3 },
+        { id: "d3", img: "orange-juice.jpg.jpeg", name: { ar: "عصير البرتقال الطبيعي", en: "Fresh Orange Juice" }, desc: { ar: "برتقال طازج معصور 100%.", en: "100% fresh squeezed orange." }, price: 1.00, prot: 2, carbs: 26, fat: 0 }
       ]
     }
   ];
 
+  let lang = localStorage.getItem("lowcal_lang") || "ar";
   let cart = JSON.parse(localStorage.getItem("lowcal_cart") || "{}");
+
+  const t = {
+    title: { ar: "منيو LowCal", en: "LowCal Menu" },
+    sub: { ar: "اختر وجبتك الصحية — السعرات محسوبة والسعر بيريح جيبك", en: "Choose your healthy meal — counted calories & fair prices" },
+    cart: { ar: "🛍️ السلة", en: "🛍️ Cart" },
+    cartTitle: { ar: "سلة التسوق", en: "Shopping Cart" },
+    total: { ar: "المجموع:", en: "Total:" },
+    checkout: { ar: "إتمام الطلب عبر واتساب", en: "Checkout via WhatsApp" },
+    empty: { ar: "السلة فاضية — أضف منتجات من المنيو 🛒", en: "Cart is empty — add items from the menu 🛒" },
+    add: { ar: "+ أضف للسلة", en: "+ Add to Cart" },
+    prot: { ar: "بروتين", en: "Protein" },
+    carbs: { ar: "كارب", en: "Carbs" },
+    fat: { ar: "دهون", en: "Fat" },
+    greeting: { ar: "مرحباً LowCal 👋\nأريد طلب:", en: "Hello LowCal 👋\nI'd like to order:" },
+    totalMsg: { ar: "المجموع", en: "Total" },
+    thanks: { ar: "شكراً!", en: "Thanks!" }
+  };
+
+  function setLang(l) {
+    lang = l;
+    localStorage.setItem("lowcal_lang", l);
+    document.documentElement.lang = l;
+    document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+    document.body.classList.toggle("en", l === "en");
+    document.getElementById("btnAr").classList.toggle("active", l === "ar");
+    document.getElementById("btnEn").classList.toggle("active", l === "en");
+    document.getElementById("pageTitle").textContent = t.title[l];
+    document.getElementById("pageSub").textContent = t.sub[l];
+    document.getElementById("cartLabel").textContent = t.cart[l];
+    document.getElementById("cartTitle").textContent = t.cartTitle[l];
+    document.getElementById("totalLabel").textContent = t.total[l];
+    document.getElementById("checkoutBtn").textContent = t.checkout[l];
+    renderMenu();
+    if (document.getElementById("cartModal").classList.contains("open")) renderCart();
+  }
 
   function renderMenu() {
     const container = document.getElementById("menuContainer");
     let html = "";
     menu.forEach(sec => {
-      html += `<div class="section-title">${sec.category}</div><div class="grid">`;
+      html += `<div class="section-title">${sec.category[lang]}</div><div class="grid">`;
       sec.items.forEach(item => {
+        const imgHtml = item.img ? `<img src="${BASE_URL + item.img}" alt="${item.name[lang]}">` : "";
         html += `
           <div class="card">
+            ${imgHtml}
             <div>
-              <h3>${item.name}</h3>
-              <p>${item.desc}</p>
+              <h3>${item.name[lang]}</h3>
+              <p class="desc">${item.desc[lang]}</p>
+            </div>
+            <div class="macros">
+              <div><strong>${item.prot}g</strong>${t.prot[lang]}</div>
+              <div><strong>${item.fat}g</strong>${t.fat[lang]}</div>
+              <div><strong>${item.carbs}g</strong>${t.carbs[lang]}</div>
             </div>
             <div class="card-bottom">
               <span class="price">${item.price.toFixed(2)} JD</span>
-              <button class="add-btn" onclick="addToCart('${item.id}')">+ أضف للسلة</button>
+              <button class="add-btn" onclick="addToCart('${item.id}')">${t.add[lang]}</button>
             </div>
           </div>`;
       });
@@ -192,45 +263,29 @@
   }
 
   function findItem(id) {
-    for (const sec of menu) {
-      for (const item of sec.items) {
-        if (item.id === id) return item;
-      }
-    }
+    for (const sec of menu) for (const item of sec.items) if (item.id === id) return item;
     return null;
   }
 
   function addToCart(id) {
     cart[id] = (cart[id] || 0) + 1;
-    saveCart();
-    updateBadge();
+    saveCart(); updateBadge();
   }
 
-  function saveCart() {
-    localStorage.setItem("lowcal_cart", JSON.stringify(cart));
-  }
+  function saveCart() { localStorage.setItem("lowcal_cart", JSON.stringify(cart)); }
 
   function updateBadge() {
     const count = Object.values(cart).reduce((a, b) => a + b, 0);
     document.getElementById("cartBadge").textContent = count;
   }
 
-  function openCart() {
-    renderCart();
-    document.getElementById("cartModal").classList.add("open");
-  }
-
-  function closeCart() {
-    document.getElementById("cartModal").classList.remove("open");
-  }
+  function openCart() { renderCart(); document.getElementById("cartModal").classList.add("open"); }
+  function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
 
   function renderCart() {
     const itemsDiv = document.getElementById("cartItems");
     const totalSpan = document.getElementById("cartTotal");
-    let html = "";
-    let total = 0;
-    let hasItems = false;
-
+    let html = ""; let total = 0; let hasItems = false;
     for (const [id, qty] of Object.entries(cart)) {
       if (qty <= 0) continue;
       const item = findItem(id);
@@ -240,7 +295,7 @@
       html += `
         <div class="cart-item">
           <div class="cart-item-info">
-            <strong>${item.name}</strong>
+            <strong>${item.name[lang]}</strong>
             <small>${item.price.toFixed(2)} JD × ${qty} = ${(item.price * qty).toFixed(2)} JD</small>
           </div>
           <div class="qty-controls">
@@ -251,11 +306,7 @@
           </div>
         </div>`;
     }
-
-    if (!hasItems) {
-      html = `<p class="empty-cart">السلة فاضية — أضف منتجات من المنيو 🛒</p>`;
-    }
-
+    if (!hasItems) html = `<p class="empty-cart">${t.empty[lang]}</p>`;
     itemsDiv.innerHTML = html;
     totalSpan.textContent = total.toFixed(2) + " JD";
   }
@@ -263,39 +314,27 @@
   function changeQty(id, delta) {
     cart[id] = (cart[id] || 0) + delta;
     if (cart[id] <= 0) delete cart[id];
-    saveCart();
-    updateBadge();
-    renderCart();
+    saveCart(); updateBadge(); renderCart();
   }
 
-  function removeItem(id) {
-    delete cart[id];
-    saveCart();
-    updateBadge();
-    renderCart();
-  }
+  function removeItem(id) { delete cart[id]; saveCart(); updateBadge(); renderCart(); }
 
   function checkout() {
-    let total = 0;
-    let lines = [];
+    let total = 0; let lines = [];
     for (const [id, qty] of Object.entries(cart)) {
       if (qty <= 0) continue;
       const item = findItem(id);
       if (!item) continue;
       const sub = item.price * qty;
       total += sub;
-      lines.push(`• ${item.name} × ${qty} = ${sub.toFixed(2)} JD`);
+      lines.push(`• ${item.name[lang]} × ${qty} = ${sub.toFixed(2)} JD`);
     }
-    if (lines.length === 0) {
-      alert("السلة فاضية! أضف منتجات أولاً.");
-      return;
-    }
-    const msg = `مرحباً LowCal 👋%0Aأريد طلب:%0A${lines.join("%0A")}%0A%0Aالمجموع: ${total.toFixed(2)} JD%0Aشكراً!`;
+    if (lines.length === 0) { alert(lang === "ar" ? "السلة فاضية!" : "Cart is empty!"); return; }
+    const msg = `${t.greeting[lang]}%0A${lines.join("%0A")}%0A%0A${t.totalMsg[lang]}: ${total.toFixed(2)} JD%0A${t.thanks[lang]}`;
     window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
   }
 
-  // تشغيل
-  renderMenu();
+  setLang(lang);
   updateBadge();
 </script>
 </body>
