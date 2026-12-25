@@ -12,7 +12,7 @@
     color: #1a1a1a;
     padding: 20px 16px 120px;
   }
-  h1 { text-align: center; color: #0E6B33; font-size: 28px; margin-bottom: 6px; }
+  h1 { text-align: center; color: #0E6B33; font-size: 28px; margin-top: 70px; margin-bottom: 6px; }
   .sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; }
   .section-title {
     color: #0E6B33; font-size: 20px; font-weight: bold;
@@ -47,9 +47,9 @@
   }
   .add-btn:hover { background: #0a5226; }
   
-  /* السلة العائمة */
+  /* السلة العائمة — تحت العنوان */
   .cart-fab {
-    position: fixed; top: 16px; left: 16px; z-index: 1000;
+    position: fixed; top: 20px; left: 20px; z-index: 1000;
     background: #D0E0D1; color: #0E6B33;
     border: none; border-radius: 16px;
     padding: 10px 16px; font-family: inherit; font-weight: bold;
@@ -225,8 +225,14 @@
     document.getElementById("cartBadge").textContent = count;
   }
 
-  function openCart() { renderCart(); document.getElementById("cartModal").classList.add("open"); }
-  function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
+  function openCart() {
+    renderCart();
+    document.getElementById("cartModal").classList.add("open");
+  }
+
+  function closeCart() {
+    document.getElementById("cartModal").classList.remove("open");
+  }
 
   function renderCart() {
     const itemsDiv = document.getElementById("cartItems");
