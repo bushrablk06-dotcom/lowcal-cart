@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LowCal - المنيو التفاعلي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Tajawal', 'Cairo', Arial, sans-serif;
+    background: #FAF6EE;
+    color: #1a1a1a;
+    padding: 20px 16px 120px;
+  }
+  h1 { text-align: center; color: #0E6B33; font-size: 28px; margin-bottom: 6px; }
+  .sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; }
+  .section-title {
+    color: #0E6B33; font-size: 20px; font-weight: bold;
+    margin: 28px 0 14px; padding-right: 10px;
+    border-right: 4px solid #F2992E;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .card h3 { font-size: 16px; color: #0E6B33; margin-bottom: 6px; }
+  .card p { font-size: 12.5px; color: #777; margin-bottom: 12px; line-height: 1.5; }
+  .card-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .price { font-size: 17px; font-weight: bold; color: #0E6B33; }
+  .add-btn {
+    background: #0E6B33; color: #fff; border: none;
+    padding: 8px 14px; border-radius: 10px; font-weight: bold;
+    cursor: pointer; font-family: inherit; font-size: 13px;
+    transition: background .2s;
+  }
+  .add-btn:hover { background: #0a5226; }
+  
+  /* السلة العائمة */
+  .cart-fab {
+    position: fixed; top: 16px; left: 16px; z-index: 1000;
+    background: #D0E0D1; color: #0E6B33;
+    border: none; border-radius: 16px;
+    padding: 10px 16px; font-family: inherit; font-weight: bold;
+    font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+  }
+  .cart-badge {
+    position: absolute; top: -8px; right: -8px;
+    background: #0E6B33; color: #fff;
+    font-size: 12px; font-weight: bold;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  
+  /* نافذة السلة */
+  .cart-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: none; align-items: center; justify-content: center;
+    z-index: 2000; padding: 16px;
+  }
+  .cart-modal.open { display: flex; }
+  .cart-box {
+    background: #fff; border-radius: 20px; padding: 20px;
+    width: 100%; max-width: 420px; max-height: 85vh;
+    overflow-y: auto; position: relative;
+  }
+  .cart-box h2 { color: #0E6B33; font-size: 20px; margin-bottom: 14px; }
+  .close-btn {
+    position: absolute; top: 12px; left: 14px;
+    background: none; border: none; font-size: 24px; cursor: pointer; color: #999;
+  }
+  .cart-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #eee;
+  }
+  .cart-item-info { flex: 1; }
+  .cart-item-info strong { font-size: 14px; }
+  .cart-item-info small { color: #777; display: block; }
+  .qty-controls { display: flex; align-items: center; gap: 8px; }
+  .qty-btn {
+    background: #D0E0D1; color: #0E6B33; border: none;
+    width: 26px; height: 26px; border-radius: 8px;
+    font-weight: bold; cursor: pointer; font-size: 15px;
+  }
+  .remove-btn {
+    background: none; border: none; color: #c0392b; cursor: pointer; font-size: 16px;
+  }
+  .cart-total {
+    display: flex; justify-content: space-between;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 2px solid #D0E0D1;
+    font-weight: bold; font-size: 17px; color: #0E6B33;
+  }
+  .checkout-btn {
+    width: 100%; background: #0E6B33; color: #fff;
+    border: none; padding: 12px; border-radius: 12px;
+    font-weight: bold; font-size: 15px; cursor: pointer;
+    font-family: inherit; margin-top: 14px;
+  }
+  .checkout-btn:hover { background: #0a5226; }
+  .empty-cart { text-align: center; color: #999; padding: 20px 0; }
+</style>
+</head>
+<body>
+
+  <!-- زر السلة العائم -->
+  <button class="cart-fab" onclick="openCart()">
+    <span>🛍️ السلة</span>
+    <span class="cart-badge" id="cartBadge">0</span>
+  </button>
+
+  <h1>منيو LowCal</h1>
+  <p class="sub">اختر وجبتك الصحية — السعرات محسوبة والسعر بيريح جيبك</p>
+
+  <div id="menuContainer"></div>
+
+  <!-- نافذة السلة -->
+  <div class="cart-modal" id="cartModal">
+    <div class="cart-box">
+      <button class="close-btn" onclick="closeCart()">✕</button>
+      <h2>سلة التسوق</h2>
+      <div id="cartItems"></div>
+      <div class="cart-total">
+        <span>المجموع:</span>
+        <span id="cartTotal">0.00 JD</span>
+      </div>
+      <button class="checkout-btn" onclick="checkout()">إتمام الطلب عبر واتساب</button>
+    </div>
+  </div>
+
+<script>
+  const WHATSAPP_NUMBER = "962777238216";
+
+  const menu = [
+    {
+      category: "🍽️ وجبات الغذاء",
+      items: [
+        { id: "m1", name: "دجاج ترياكي منخفض الكارب", desc: "دجاج مشوي بصوص الترياكي الخفيف على أرز القرنبيط مع سمسم.", price: 3.50 },
+        { id: "m2", name: "تشيكن ماسالا", desc: "دجاج بصوص ماسالا هندي خفيف مع أرز بسمتي وخضار.", price: 3.75 },
+        { id: "m3", name: "دجاج ألفريدو", desc: "صدر دجاج مشوي بصوص ألفريدو كريمي خفيف مع أرز.", price: 3.75 },
+        { id: "m4", name: "مندي دجاج", desc: "دجاج مندي تقليدي بالبهارات على أرز بسمتي.", price: 3.50 },
+        { id: "m5", name: "شاورما لحم", desc: "شاورما لحم مشوية بصوص الثوم مع خضار طازجة.", price: 4.00 },
+        { id: "m6", name: "سمك ليمون مع الأعشاب", desc: "فيليه سمك مشوي بليمون وأعشاب مع خضار.", price: 4.50 }
+      ]
+    },
+    {
+      category: "⚡ وجبات خفيفة",
+      items: [
+        { id: "s1", name: "كرات الطاقة بالتمر والمكسرات", desc: "تمر طبيعي مع شوفان ومكسرات، بدون سكر مضاف.", price: 0.75 },
+        { id: "s2", name: "جرانولا بار بالشوفان والعسل", desc: "شوفان كامل مع عسل طبيعي ولوز.", price: 1.00 },
+        { id: "s3", name: "تشيز كيك صحي", desc: "تشيز كيك خفيف بمكونات طبيعية.", price: 1.25 },
+        { id: "s4", name: "فشار صحي", desc: "فشار محمص بالهواء، خفيف وسعرات قليلة.", price: 0.50 },
+        { id: "s5", name: "زبادي يوناني بالفواكه", desc: "زبادي يوناني مع فواكه طازجة.", price: 1.50 }
+      ]
+    },
+    {
+      category: "🥤 العصائر",
+      items: [
+        { id: "d1", name: "العصير الأخضر المنعش", desc: "سبانخ، تفاح، ليمون وزنجبيل.", price: 1.00 },
+        { id: "d2", name: "سموذي الحليب والفراولة", desc: "فراولة طازجة مع حليب خفيف بدون سكر مضاف.", price: 1.50 },
+        { id: "d3", name: "عصير البرتقال الطبيعي", desc: "برتقال طازج معصور 100%.", price: 1.00 }
+      ]
+    }
+  ];
+
+  let cart = JSON.parse(localStorage.getItem("lowcal_cart") || "{}");
+
+  function renderMenu() {
+    const container = document.getElementById("menuContainer");
+    let html = "";
+    menu.forEach(sec => {
+      html += `<div class="section-title">${sec.category}</div><div class="grid">`;
+      sec.items.forEach(item => {
+        html += `
+          <div class="card">
+            <div>
+              <h3>${item.name}</h3>
+              <p>${item.desc}</p>
+            </div>
+            <div class="card-bottom">
+              <span class="price">${item.price.toFixed(2)} JD</span>
+              <button class="add-btn" onclick="addToCart('${item.id}')">+ أضف للسلة</button>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function findItem(id) {
+    for (const sec of menu) {
+      for (const item of sec.items) {
+        if (item.id === id) return item;
+      }
+    }
+    return null;
+  }
+
+  function addToCart(id) {
+    cart[id] = (cart[id] || 0) + 1;
+    saveCart();
+    updateBadge();
+  }
+
+  function saveCart() {
+    localStorage.setItem("lowcal_cart", JSON.stringify(cart));
+  }
+
+  function updateBadge() {
+    const count = Object.values(cart).reduce((a, b) => a + b, 0);
+    document.getElementById("cartBadge").textContent = count;
+  }
+
+  function openCart() {
+    renderCart();
+    document.getElementById("cartModal").classList.add("open");
+  }
+
+  function closeCart() {
+    document.getElementById("cartModal").classList.remove("open");
+  }
+
+  function renderCart() {
+    const itemsDiv = document.getElementById("cartItems");
+    const totalSpan = document.getElementById("cartTotal");
+    let html = "";
+    let total = 0;
+    let hasItems = false;
+
+    for (const [id, qty] of Object.entries(cart)) {
+      if (qty <= 0) continue;
+      const item = findItem(id);
+      if (!item) continue;
+      hasItems = true;
+      total += item.price * qty;
+      html += `
+        <div class="cart-item">
+          <div class="cart-item-info">
+            <strong>${item.name}</strong>
+            <small>${item.price.toFixed(2)} JD × ${qty} = ${(item.price * qty).toFixed(2)} JD</small>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="changeQty('${id}', -1)">−</button>
+            <span>${qty}</span>
+            <button class="qty-btn" onclick="changeQty('${id}', 1)">+</button>
+            <button class="remove-btn" onclick="removeItem('${id}')">🗑️</button>
+          </div>
+        </div>`;
+    }
+
+    if (!hasItems) {
+      html = `<p class="empty-cart">السلة فاضية — أضف منتجات من المنيو 🛒</p>`;
+    }
+
+    itemsDiv.innerHTML = html;
+    totalSpan.textContent = total.toFixed(2) + " JD";
+  }
+
+  function changeQty(id, delta) {
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    saveCart();
+    updateBadge();
+    renderCart();
+  }
+
+  function removeItem(id) {
+    delete cart[id];
+    saveCart();
+    updateBadge();
+    renderCart();
+  }
+
+  function checkout() {
+    let total = 0;
+    let lines = [];
+    for (const [id, qty] of Object.entries(cart)) {
+      if (qty <= 0) continue;
+      const item = findItem(id);
+      if (!item) continue;
+      const sub = item.price * qty;
+      total += sub;
+      lines.push(`• ${item.name} × ${qty} = ${sub.toFixed(2)} JD`);
+    }
+    if (lines.length === 0) {
+      alert("السلة فاضية! أضف منتجات أولاً.");
+      return;
+    }
+    const msg = `مرحباً LowCal 👋%0Aأريد طلب:%0A${lines.join("%0A")}%0A%0Aالمجموع: ${total.toFixed(2)} JD%0Aشكراً!`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+  }
+
+  // تشغيل
+  renderMenu();
+  updateBadge();
+</script>
+</body>
+</html>
